@@ -5,6 +5,7 @@ namespace Drupal\field_permissions\Controller;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Link;
+use Drupal\Core\Url;
 use Drupal\field\FieldStorageConfigInterface;
 use Drupal\field_permissions\FieldPermissionsServiceInterface;
 use Drupal\field_permissions\Plugin\CustomPermissionsInterface;
@@ -40,6 +41,13 @@ class FieldPermissionsController extends ControllerBase {
   protected $permissionTypeManager;
 
   /**
+   * The request stack.
+   *
+   * @var \Symfony\Component\HttpFoundation\RequestStack|null
+   */
+  protected $requestStack;
+
+  /**
    * Construct the field permission controller.
    *
    * @param \Drupal\field_permissions\FieldPermissionsServiceInterface $field_permissions_service
@@ -60,13 +68,17 @@ class FieldPermissionsController extends ControllerBase {
    *
    * Uses late static binding to create an instance of this class with
    * injected dependencies.
+   *
+   * @return static
    */
   public static function create(ContainerInterface $container) {
-    return new static(
+    $instance = new static(
       $container->get('field_permissions.permissions_service'),
       $container->get('entity_type.manager'),
       $container->get('plugin.field_permissions.types.manager')
     );
+    $instance->requestStack = $container->get('request_stack');
+    return $instance;
   }
 
   /**
@@ -75,12 +87,24 @@ class FieldPermissionsController extends ControllerBase {
    * Build table to Path: 'admin/reports/fields/permissions'.
    */
   public function content() {
+    $hide_unset = $this->hideUnsetFields();
+    $build['filter'] = [
+      '#type' => 'link',
+      '#title' => $hide_unset ? $this->t('Show all fields') : $this->t('Hide fields with no permissions set'),
+      '#url' => Url::fromRoute('field_permissions.reports', [], [
+        'query' => $hide_unset ? [] : ['hide_unset' => 1],
+      ]),
+      '#prefix' => '<p>',
+      '#suffix' => '</p>',
+    ];
     $build['table'] = [
       '#type' => 'table',
       '#header' => $this->buildHeader(),
       '#title' => $this->getTitle(),
       '#rows' => $this->buildRows(),
+      '#empty' => $hide_unset ? $this->t('No fields have permissions set.') : $this->t('No fields are present yet.'),
     ];
+    $build['#cache']['contexts'][] = 'url.query_args:hide_unset';
     $build['#attached']['library'] = 'field_permissions/field_permissions';
     return $build;
   }
@@ -110,13 +134,28 @@ class FieldPermissionsController extends ControllerBase {
   }
 
   /**
+   * Whether the report should omit fields with no permissions set.
+   *
+   * @return bool
+   *   TRUE if the 'hide_unset' query argument is set.
+   */
+  protected function hideUnsetFields() {
+    $request = $this->requestStack?->getCurrentRequest();
+    return $request && $request->query->get('hide_unset');
+  }
+
+  /**
    * Build table rows.
    */
   protected function buildRows() {
     /** @var \Drupal\field\FieldStorageConfigInterface $instances */
     $instances = $this->entityTypeManager->getStorage('field_storage_config')->loadMultiple();
+    $hide_unset = $this->hideUnsetFields();
     $rows = [];
     foreach ($instances as $key => $instance) {
+      if ($hide_unset && $this->fieldPermissions->fieldGetPermissionType($instance) === FieldPermissionTypeInterface::ACCESS_PUBLIC) {
+        continue;
+      }
       $rows[] = $this->buildRow($instance);
     }
     return $rows;

@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\field_permissions\Functional;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\Core\Url;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
@@ -14,6 +16,8 @@ use Drupal\user\RoleInterface;
  *
  * @group field_permissions
  */
+#[Group('field_permissions')]
+#[RunTestsInSeparateProcesses]
 class FieldReportTest extends BrowserTestBase {
 
   /**
@@ -105,6 +109,43 @@ class FieldReportTest extends BrowserTestBase {
     $this->drupalGet(Url::fromRoute('field_permissions.reports'));
     $this->assertSession()->statusCodeEquals(200);
     $this->assertSession()->pageTextContains('All users have this permission');
+  }
+
+  /**
+   * Test hiding fields with no permissions set from the report.
+   */
+  public function testHideUnsetFields() {
+    $field_storage = FieldStorageConfig::create([
+      'field_name' => 'field_private',
+      'type' => 'integer',
+      'entity_type' => 'entity_test',
+    ]);
+    $field_storage->setThirdPartySetting('field_permissions', 'permission_type', FieldPermissionTypeInterface::ACCESS_PRIVATE);
+    $field_storage->save();
+
+    // Both fields are listed by default.
+    $this->drupalGet(Url::fromRoute('field_permissions.reports'));
+    $this->assertSession()->pageTextContains('field_test');
+    $this->assertSession()->pageTextContains('field_private');
+
+    // Only the private field is listed once unset fields are hidden.
+    $this->clickLink('Hide fields with no permissions set');
+    $this->assertSession()->addressEquals(Url::fromRoute('field_permissions.reports', [], ['query' => ['hide_unset' => 1]]));
+    $this->assertSession()->pageTextNotContains('field_test');
+    $this->assertSession()->pageTextNotContains('Not set (Field inherits content permissions.)');
+    $this->assertSession()->pageTextContains('field_private');
+
+    // Hiding the private field leaves an empty table.
+    $field_storage->setThirdPartySetting('field_permissions', 'permission_type', FieldPermissionTypeInterface::ACCESS_PUBLIC);
+    $field_storage->save();
+    $this->drupalGet(Url::fromRoute('field_permissions.reports', [], ['query' => ['hide_unset' => 1]]));
+    $this->assertSession()->pageTextNotContains('field_private');
+    $this->assertSession()->pageTextContains('No fields have permissions set.');
+
+    // The filter can be switched off again.
+    $this->clickLink('Show all fields');
+    $this->assertSession()->pageTextContains('field_test');
+    $this->assertSession()->pageTextContains('field_private');
   }
 
 }

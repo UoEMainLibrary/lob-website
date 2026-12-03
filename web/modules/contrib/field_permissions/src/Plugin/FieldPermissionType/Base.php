@@ -59,6 +59,8 @@ abstract class Base extends PluginBase implements FieldPermissionTypeInterface, 
 
   /**
    * {@inheritdoc}
+   *
+   * @return static
    */
   public static function create(ContainerInterface $container, array $configuration, $plugin_id, $plugin_definition, ?FieldStorageConfigInterface $field_storage = NULL) {
     return new static(

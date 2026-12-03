@@ -3,6 +3,7 @@
 namespace Drupal\field_permissions\Plugin\migrate\process;
 
 use Drupal\field_permissions\Plugin\FieldPermissionTypeInterface;
+use Drupal\migrate\Attribute\MigrateProcess;
 use Drupal\migrate\MigrateExecutableInterface;
 use Drupal\migrate\ProcessPluginBase;
 use Drupal\migrate\Row;
@@ -14,6 +15,7 @@ use Drupal\migrate\Row;
  *   id = "d7_field_permission_settings"
  * )
  */
+#[MigrateProcess('d7_field_permission_settings')]
 class FieldPermissionSettings extends ProcessPluginBase {
 
   /**

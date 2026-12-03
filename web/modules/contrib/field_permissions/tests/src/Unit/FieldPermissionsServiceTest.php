@@ -2,8 +2,11 @@
 
 namespace Drupal\Tests\field_permissions\Unit;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Drupal\comment\CommentManagerInterface;
 use Drupal\Core\DependencyInjection\Container;
+use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Field\FieldItemListInterface;
@@ -13,6 +16,7 @@ use Drupal\field_permissions\FieldPermissionsService;
 use Drupal\field_permissions\Plugin\FieldPermissionType\Manager;
 use Drupal\field_permissions\Plugin\FieldPermissionTypeInterface;
 use Drupal\Tests\UnitTestCase;
+use Drupal\user\RoleInterface;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 
@@ -23,6 +27,7 @@ use Prophecy\PhpUnit\ProphecyTrait;
  *
  * @coversDefaultClass \Drupal\field_permissions\FieldPermissionsService
  */
+#[Group('field_permissions')]
 class FieldPermissionsServiceTest extends UnitTestCase {
 
   use ProphecyTrait;
@@ -32,6 +37,13 @@ class FieldPermissionsServiceTest extends UnitTestCase {
    * @var \Drupal\Core\Entity\EntityTypeManagerInterface
    */
   protected $entityTypeManager;
+
+  /**
+   * Mock user role storage.
+   *
+   * @var \Prophecy\Prophecy\ObjectProphecy
+   */
+  protected $roleStorage;
 
   /**
    * Mock permission type manager.
@@ -53,7 +65,10 @@ class FieldPermissionsServiceTest extends UnitTestCase {
   public function setUp():void {
     parent::setUp();
 
+    $this->roleStorage = $this->prophesize(EntityStorageInterface::class);
+
     $entity_type_manager = $this->prophesize(EntityTypeManagerInterface::class);
+    $entity_type_manager->getStorage('user_role')->willReturn($this->roleStorage->reveal());
     $this->entityTypeManager = $entity_type_manager->reveal();
 
     $permission_type_manager = $this->prophesize(Manager::class);
@@ -69,8 +84,19 @@ class FieldPermissionsServiceTest extends UnitTestCase {
    *
    * @dataProvider providerTestGetFieldAccess
    */
-  public function testGetFieldAccess($operation, $roles, $permission, $expected_access) {
+  #[DataProvider('providerTestGetFieldAccess')]
+  public function testGetFieldAccess($operation, $roles, $admin_roles, $permission, $expected_access) {
     $field_item_list = $this->prophesize(FieldItemListInterface::class)->reveal();
+
+    // Administrative access is determined by the role's "is admin" flag, not
+    // by its machine name.
+    $role_entities = [];
+    foreach ($roles as $role_id) {
+      $role = $this->prophesize(RoleInterface::class);
+      $role->isAdmin()->willReturn(in_array($role_id, $admin_roles, TRUE));
+      $role_entities[$role_id] = $role->reveal();
+    }
+    $this->roleStorage->loadMultiple($roles)->willReturn($role_entities);
 
     $account = $this->prophesize(AccountInterface::class);
     $account->getRoles()->willReturn($roles);
@@ -86,8 +112,8 @@ class FieldPermissionsServiceTest extends UnitTestCase {
    * Data provider for ::testGetFieldAccess.
    */
   public static function providerTestGetFieldAccess(): \Generator {
-    yield 'Administrator access' => ['view', ['administrator'], 'foo', TRUE];
-    yield 'No Admin roles, public access' => ['view', ['blah'], FieldPermissionTypeInterface::ACCESS_PUBLIC, TRUE];
+    yield 'Administrator access' => ['view', ['site_admin'], ['site_admin'], 'foo', TRUE];
+    yield 'No Admin roles, public access' => ['view', ['blah'], [], FieldPermissionTypeInterface::ACCESS_PUBLIC, TRUE];
   }
 
   /**

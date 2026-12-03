@@ -1,37 +1,21 @@
 <?php
 
-namespace Drupal\Tests\field_permissions\Kernel\migrate;
+namespace Drupal\Tests\field_permissions\Kernel\migrate\d7;
 
 use Drupal\field\Entity\FieldStorageConfig;
-use Drupal\Tests\migrate_drupal\Kernel\d7\MigrateDrupal7TestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
- * Tests Field Permissions migration.
+ * Tests the Drupal 7 field permission settings migration.
  *
- * @group field_permissions.
+ * @group field_permissions
+ * @group migrate_drupal_7
  */
-class FieldPermissionsMigrationTest extends MigrateDrupal7TestBase {
-
-  /**
-   * {@inheritdoc}
-   */
-  protected static $modules = [
-    'field_permissions',
-    'node',
-    'text',
-  ];
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function getFixtureFilePath() {
-    return implode(DIRECTORY_SEPARATOR, [
-      \Drupal::service('extension.list.module')->getPath('field_permissions'),
-      'tests',
-      'fixtures',
-      'drupal7.php',
-    ]);
-  }
+#[Group('field_permissions')]
+#[Group('migrate_drupal_7')]
+#[RunTestsInSeparateProcesses]
+class FieldPermissionsMigrationTest extends FieldPermissionsMigrateDrupal7TestBase {
 
   /**
    * Tests field_permissions migration.

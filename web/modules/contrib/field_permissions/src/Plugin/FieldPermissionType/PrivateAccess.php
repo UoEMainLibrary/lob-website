@@ -4,6 +4,8 @@ namespace Drupal\field_permissions\Plugin\FieldPermissionType;
 
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_permissions\Attribute\FieldPermissionType;
 use Drupal\user\EntityOwnerInterface;
 use Drupal\user\UserInterface;
 
@@ -17,6 +19,12 @@ use Drupal\user\UserInterface;
  *   weight = 25
  * )
  */
+#[FieldPermissionType(
+  id: "private",
+  title: new TranslatableMarkup("Private"),
+  description: new TranslatableMarkup("Only author and administrators can edit and view."),
+  weight: 25,
+)]
 class PrivateAccess extends Base {
 
   /**

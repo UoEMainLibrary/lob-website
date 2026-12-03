@@ -5,6 +5,7 @@ namespace Drupal\field_permissions_test\Plugin\FieldPermissionType;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Field\FieldDefinitionInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\field_permissions\Attribute\FieldPermissionType;
 use Drupal\field_permissions\Plugin\CustomPermissionsInterface;
 use Drupal\field_permissions\Plugin\FieldPermissionType\Base;
 
@@ -18,6 +19,12 @@ use Drupal\field_permissions\Plugin\FieldPermissionType\Base;
  *   weight = 42
  * )
  */
+#[FieldPermissionType(
+  id: "test_access",
+  title: "Test type",
+  description: "Denies access with 'test_' and this is an edit operation.",
+  weight: 42,
+)]
 class TestAccess extends Base implements CustomPermissionsInterface {
 
   /**

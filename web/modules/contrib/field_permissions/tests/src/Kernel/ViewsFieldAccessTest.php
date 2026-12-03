@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\field_permissions\Kernel;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\entity_test\Entity\EntityTest;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
@@ -23,6 +25,8 @@ use Drupal\views\Views;
  *
  * @see \Drupal\Tests\views\Kernel\Handler\FieldFieldAccessTestBase
  */
+#[Group('field_permissions')]
+#[RunTestsInSeparateProcesses]
 class ViewsFieldAccessTest extends ViewsKernelTestBase {
 
   /**
@@ -142,7 +146,7 @@ class ViewsFieldAccessTest extends ViewsKernelTestBase {
     $this->entity = EntityTest::create([
       $this->fieldStorage->getName() => [
         'value' => 'Test value',
-        'format' => filter_default_format(),
+        'format' => 'plain_text',
       ],
     ]);
     $this->entity->save();

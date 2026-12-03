@@ -5,6 +5,8 @@ namespace Drupal\field_permissions\Plugin\FieldPermissionType;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
+use Drupal\field_permissions\Attribute\FieldPermissionType;
 use Drupal\field_permissions\Plugin\AdminFormSettingsInterface;
 use Drupal\field_permissions\Plugin\CustomPermissionsInterface;
 use Drupal\user\EntityOwnerInterface;
@@ -21,6 +23,12 @@ use Drupal\user\UserInterface;
  *   weight = 50
  * )
  */
+#[FieldPermissionType(
+  id: "custom",
+  title: new TranslatableMarkup("Custom permissions"),
+  description: new TranslatableMarkup("Define custom permissions for this field."),
+  weight: 50,
+)]
 class CustomAccess extends Base implements CustomPermissionsInterface, AdminFormSettingsInterface {
 
   /**
@@ -73,9 +81,16 @@ class CustomAccess extends Base implements CustomPermissionsInterface, AdminForm
     $this_plugin_applies = $form_state->getValue('type') === $this->getPluginId();
     $custom_permissions = $form_state->getValue('permissions') ?? [];
     $keys = array_keys($custom_permissions);
+    if (!$this_plugin_applies) {
+      // Permission names only carry the field name, so a field with the same
+      // name on another entity type shares them. The field storage has been
+      // saved by now, so any of these permissions still provided belong to
+      // such a field and must not be revoked from it.
+      $keys = array_diff($keys, array_keys($this->fieldPermissionsService->getAllPermissions()));
+    }
     $custom_permissions = $this->transposeArray($custom_permissions);
     /** @var \Drupal\user\RoleInterface $role */
-    foreach ($role_storage->loadMultiple() as $role) {
+    foreach ($role_storage->loadMultipleOverrideFree() as $role) {
       if ($role->isAdmin()) {
         continue;
       }
@@ -92,7 +107,7 @@ class CustomAccess extends Base implements CustomPermissionsInterface, AdminForm
         $permissions = array_diff($permissions, $removed);
         $permissions = array_merge($permissions, $added);
         $role->set('permissions', $permissions);
-        $role->trustData()->save();
+        $role->save();
       }
     }
   }
@@ -142,8 +157,9 @@ class CustomAccess extends Base implements CustomPermissionsInterface, AdminForm
    *   The user role storage.
    */
   protected function addPermissionsGrid(array &$form, FormStateInterface $form_state, RoleStorageInterface $role_storage) {
+    // Load the roles without config overrides, as the form saves them back.
     /** @var \Drupal\user\RoleInterface[] $roles */
-    $roles = $role_storage->loadMultiple();
+    $roles = $role_storage->loadMultipleOverrideFree();
     $permissions = $this->getPermissions();
     $options = array_keys($permissions);
 
@@ -162,7 +178,6 @@ class CustomAccess extends Base implements CustomPermissionsInterface, AdminForm
       ];
     }
 
-    $test = $this->fieldPermissionsService->getPermissionsByRole();
     foreach ($permissions as $provider => $permission) {
       $form['permissions'][$provider]['description'] = [
         '#type' => 'inline_template',
@@ -182,8 +197,8 @@ class CustomAccess extends Base implements CustomPermissionsInterface, AdminForm
             'class' => ['checkbox'],
           ],
         ];
-        if (!empty($test[$name]) && in_array($provider, $test[$name])) {
-          $form['permissions'][$provider][$name]['#default_value'] = in_array($provider, $test[$name]);
+        if ($role->hasPermission($provider)) {
+          $form['permissions'][$provider][$name]['#default_value'] = TRUE;
         }
         if ($role->isAdmin()) {
           $form['permissions'][$provider][$name]['#disabled'] = TRUE;

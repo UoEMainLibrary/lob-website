@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\field_permissions\Unit\Plugin\FieldPermissionType;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\field\FieldStorageConfigInterface;
@@ -19,6 +21,7 @@ use Prophecy\PhpUnit\ProphecyTrait;
  *
  * @group field_permissions
  */
+#[Group('field_permissions')]
 class PrivateAccessTest extends UnitTestCase {
 
   use ProphecyTrait;
@@ -49,6 +52,7 @@ class PrivateAccessTest extends UnitTestCase {
    *
    * @dataProvider providerTestHasFieldAccess
    */
+  #[DataProvider('providerTestHasFieldAccess')]
   public function testHasFieldAccess($operation, $entity_type, $entity_id, $account_id, $owner_id, $perm_access, $is_new, $expected_access) {
     $account = $this->prophesize(AccountInterface::class);
     $entity = $this->prophesize($entity_type);
@@ -141,15 +145,15 @@ class PrivateAccessTest extends UnitTestCase {
       'expected_access' => FALSE,
     ];
 
-    yield "Non-user or none owner interface entity should always have access." => [
+    yield "Entity without an owner: no access without the private fields permission." => [
       'operation' => ['view', 'edit'],
       'entity_type' => EntityInterface::class,
       'entity_id' => NULL,
-      'account_id' => NULL,
+      'account_id' => 42,
       'owner_id' => NULL,
-      'perm_access' => NULL,
-      'is_new' => NULL,
-      'expected_access' => TRUE,
+      'perm_access' => FALSE,
+      'is_new' => FALSE,
+      'expected_access' => FALSE,
     ];
   }
 

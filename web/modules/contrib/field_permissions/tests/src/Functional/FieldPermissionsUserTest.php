@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\field_permissions\Functional;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\field_permissions\Plugin\FieldPermissionTypeInterface;
@@ -12,6 +14,8 @@ use Drupal\user\UserInterface;
  *
  * @group field_permissions
  */
+#[Group('field_permissions')]
+#[RunTestsInSeparateProcesses]
 class FieldPermissionsUserTest extends FieldPermissionsTestBase {
 
   /**

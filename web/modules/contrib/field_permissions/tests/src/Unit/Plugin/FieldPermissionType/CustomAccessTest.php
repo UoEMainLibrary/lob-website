@@ -2,6 +2,8 @@
 
 namespace Drupal\Tests\field_permissions\Unit\Plugin\FieldPermissionType;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\field\FieldStorageConfigInterface;
@@ -19,6 +21,7 @@ use Prophecy\PhpUnit\ProphecyTrait;
  *
  * @group field_permissions
  */
+#[Group('field_permissions')]
 class CustomAccessTest extends UnitTestCase {
 
   use ProphecyTrait;
@@ -115,6 +118,7 @@ class CustomAccessTest extends UnitTestCase {
    * @covers ::hasFieldAccess
    * @dataProvider providerTestHasFieldAccess
    */
+  #[DataProvider('providerTestHasFieldAccess')]
   public function testEditViewAccess($operation, $access) {
     $account = $this->prophesize(AccountInterface::class);
     $account->hasPermission($operation . ' foo_field')->willReturn($access);
@@ -158,6 +162,7 @@ class CustomAccessTest extends UnitTestCase {
    * @covers ::hasFieldAccess
    * @dataProvider providerEditViewOwnAccess
    */
+  #[DataProvider('providerEditViewOwnAccess')]
   public function testEditViewOwnAccess($entity_type, $entity_id, $account_id, $owner_id, $perm_access, $own_access, $access) {
     foreach (['edit', 'view'] as $operation) {
       $account = $this->prophesize(AccountInterface::class);

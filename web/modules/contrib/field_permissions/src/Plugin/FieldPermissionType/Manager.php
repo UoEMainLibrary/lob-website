@@ -9,6 +9,7 @@ use Drupal\Core\Field\FieldStorageDefinitionInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Plugin\DefaultPluginManager;
 use Drupal\field_permissions\Annotation\FieldPermissionType;
+use Drupal\field_permissions\Attribute\FieldPermissionType as FieldPermissionTypeAttribute;
 use Drupal\field_permissions\Plugin\FieldPermissionTypeInterface;
 
 /**
@@ -28,7 +29,9 @@ class Manager extends DefaultPluginManager {
    *   The module handler to invoke the alter hook with.
    */
   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler) {
-    parent::__construct('Plugin/FieldPermissionType', $namespaces, $module_handler, FieldPermissionTypeInterface::class, FieldPermissionType::class);
+    // Annotation-only discovery is removed in Drupal 12. Annotations remain
+    // supported for plugins that do not have an attribute yet.
+    parent::__construct('Plugin/FieldPermissionType', $namespaces, $module_handler, FieldPermissionTypeInterface::class, FieldPermissionTypeAttribute::class, FieldPermissionType::class);
     $this->setCacheBackend($cache_backend, 'field_permission_type_plugins');
     $this->alterInfo('field_permission_type_plugin');
   }
@@ -65,6 +68,9 @@ class Manager extends DefaultPluginManager {
 
   /**
    * {@inheritdoc}
+   *
+   * @return array
+   *   The plugin definitions, ordered by weight.
    */
   public function getDefinitions() {
     $definitions = parent::getDefinitions();

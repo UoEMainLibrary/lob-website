@@ -2,9 +2,13 @@
 
 namespace Drupal\Tests\field_permissions\Kernel\Plugin\FieldPermissionType;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Drupal\entity_test\Entity\EntityTest;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
+use Drupal\field_permissions\Plugin\FieldPermissionType\Manager;
+use Drupal\field_permissions_test\Plugin\FieldPermissionType\TestAccess;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 
@@ -15,6 +19,8 @@ use Drupal\Tests\user\Traits\UserCreationTrait;
  *
  * @coversDefaultClass \Drupal\field_permissions\Plugin\FieldPermissionType\Manager
  */
+#[Group('field_permissions')]
+#[RunTestsInSeparateProcesses]
 class ManagerTest extends KernelTestBase {
 
   use UserCreationTrait;
@@ -96,6 +102,40 @@ class ManagerTest extends KernelTestBase {
     // The test plugin should be between the private and custom.
     $expected = ['private', 'test_access', 'custom'];
     $this->assertSame($expected, array_keys($definitions));
+  }
+
+  /**
+   * Tests that plugins are discovered without annotation-only discovery.
+   *
+   * Annotation-only plugin managers are deprecated in Drupal 11.2 and throw
+   * an exception in Drupal 12.
+   *
+   * @covers ::__construct
+   */
+  public function testAttributeDiscovery(): void {
+    $deprecations = [];
+    set_error_handler(function (int $errno, string $message) use (&$deprecations): bool {
+      $deprecations[] = $message;
+      return TRUE;
+    }, E_USER_DEPRECATED);
+    try {
+      $manager = new Manager(
+        $this->container->get('container.namespaces'),
+        $this->container->get('cache.discovery'),
+        $this->container->get('module_handler'),
+      );
+      $manager->clearCachedDefinitions();
+      $definitions = $manager->getDefinitions();
+    }
+    finally {
+      restore_error_handler();
+    }
+
+    $this->assertSame([], array_filter($deprecations, fn(string $message): bool => str_contains($message, 'attribute discovery')));
+    $this->assertSame(['private', 'test_access', 'custom'], array_keys($definitions));
+    $this->assertSame('Custom permissions', (string) $definitions['custom']['title']);
+    $this->assertSame(50, $definitions['custom']['weight']);
+    $this->assertSame(TestAccess::class, $definitions['test_access']['class']);
   }
 
   /**
